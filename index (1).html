@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Pulpiti 🐙</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Pulpiti">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+--bg:#ffd9e8;--card:#ffedf4;--text:#5a3a46;--muted:#9a6f80;--ac:#f7a8c4;--acd:#ee7fa6;--line:#f8c3d8;color-scheme:light}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,system-ui,"Segoe UI",Roboto,sans-serif;min-height:100vh;display:flex;justify-content:center}
+main{width:100%;max-width:440px;padding:24px 18px 40px}
+h1{margin:0;font-size:26px}
+.sub{color:var(--muted);margin:4px 0 8px;text-transform:capitalize}
+#octo{display:flex;justify-content:center}
+#octo svg{width:min(78%,270px);height:auto;image-rendering:pixelated}
+#omsg{text-align:center;font-size:14px;color:var(--muted);margin:4px 0 16px;min-height:20px}
+.pill{width:100%;display:flex;align-items:center;gap:16px;padding:20px;margin-bottom:12px;border-radius:22px;border:2px solid var(--line);background:var(--card);color:var(--text);font-size:20px;font-weight:600;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent;font-family:inherit}
+.pill .ic{width:46px;height:46px;border-radius:12px;border:3px solid var(--ac);background:#fff;display:grid;place-items:center;flex:none}
+.ic svg{width:28px;height:21px;image-rendering:pixelated}
+.pill small{display:block;font-weight:400;color:var(--muted);font-size:14px;margin-top:2px}
+.pill.done{border-color:var(--acd)}
+.pill.done .ic{border-color:var(--acd)}
+.card{background:var(--card);border-radius:22px;padding:18px;margin-top:20px;border:1px solid var(--line)}
+.card h2{margin:0 0 12px;font-size:16px;color:var(--muted);font-weight:600}
+table{width:100%;border-collapse:collapse;text-align:center}
+th{font-size:12px;color:var(--muted);font-weight:500;padding-bottom:6px}
+td{padding:5px 0}
+td.n{text-align:left;font-size:14px}
+.dot{display:inline-block;width:18px;height:18px;border-radius:50%;background:var(--line)}
+.dot.y{background:var(--acd)}
+.streak{font-size:18px;font-weight:600;margin:14px 0 0}
+</style>
+</head>
+<body>
+<main>
+<h1>Pulpiti 🐙</h1>
+<p class="sub" id="today"></p>
+<div id="octo" aria-label="Pulpito en pixel art bailando"></div>
+<div id="omsg"></div>
+<div id="items"></div>
+<div class="card">
+<h2>Últimos 7 días</h2>
+<table id="hist"></table>
+<p class="streak" id="streak"></p>
+</div>
+</main>
+<script>
+(function(){
+var ITEMS=[{k:"e",n:"Elíptica"},{k:"a",n:"Anticonceptivo"},{k:"o",n:"Omega 3"}];
+var days={};
+function key(d){var m=d.getMonth()+1,x=d.getDate();return d.getFullYear()+"-"+(m<10?"0":"")+m+"-"+(x<10?"0":"")+x;}
+function shift(n){var d=new Date();d.setDate(d.getDate()-n);return d;}
+function today(){return key(new Date());}
+try{days=JSON.parse(localStorage.getItem("pulpiti-days")||"{}")}catch(e){days={}}
+function save(){try{localStorage.setItem("pulpiti-days",JSON.stringify(days))}catch(e){}}
+
+/* corazón */
+var HEART=(function(){var m=[".HH..HH.","HWHHHHHH","HHHHHHHH",".HHHHHH.","..HHHH..","...HH..."],s='<svg viewBox="0 0 8 6" xmlns="http://www.w3.org/2000/svg" shape-rendering="crispEdges">';
+m.forEach(function(r,y){for(var x=0;x<8;x++){var c=r[x];if(c==="H")s+='<rect x="'+x+'" y="'+y+'" width="1" height="1" fill="#ee6f9b"/>';else if(c==="W")s+='<rect x="'+x+'" y="'+y+'" width="1" height="1" fill="#ffd0e0"/>';}});return s+'</svg>';})();
+
+/* pulpito: copia del juguete (rosado, audífonos rojos, lentes redondos, brazos blancos, burbujas) */
+var COL={P:"#f28b97",L:"#f9b4bc",D:"#dc6575",R:"#e0415f",Q:"#f2788e",K:"#1c1c1c",E:"#40231a",B:"#f4687f",Y:"#f0b13c",W:"#ffffff",M:"#d6203c",G:"#e3d9df"};
+var W=60,H=52,BX=15;
+var f=0,happy=false,shown=null;
+function rect(x,y,c){return '<rect x="'+x+'" y="'+y+'" width="1" height="1" fill="'+c+'"/>';}
+var RING=["..KKKKKK..",".KPPPPPPK.","KPEEEEEEPK","KEEWWEEEEK","KEEWWKKEEK","KEEEEKKEEK","KEYYYYYYEK","KPEYYYYEPK",".KPPPPPPK.","..KKKKKK.."];
+var RINGH=RING.slice();RINGH[2]="KPPPPPPPPK";RINGH[3]="KPPPKKPPPK";RINGH[4]="KPPKPPKPPK";RINGH[5]="KPPPPPPPPK";RINGH[6]="KPPPPPPPPK";RINGH[7]="KPPPPPPPPK";
+function fixc(s){return s.replace(/\./g,"P");}
+function sym(w,m){var p=(30-w)/2,d=new Array(p+1).join("."),c=m||new Array(w+1).join("P");return d+c+d;}
+function bodyRows(h){
+  var R=h?RINGH:RING;
+  var rows=[
+    "........RRRRRRRRRRRRRR........",
+    "......RRRRRRRRRRRRRRRRRR......",
+    "....RRPPPPPPPPPPPPPPPPPPRR....",
+    "...RRPPPPPPPPPPPPPPPPPPPPRR...",
+    "..RRPPPPPLLPPPPPPPPPPPPPPPRR..",
+    ".RRPPPPPPPPPPPPPPPPPPPPPPPPRR.",
+    "RRRPPPPPPPPPPPPPPPPPPPPPPPPRRR"
+  ];
+  for(var i=0;i<10;i++)rows.push("RRRR"+"P"+fixc(R[i])+fixc(R[i])+"P"+"RRRR");
+  rows.push("RRRRPPPPPPPPPPPPPPPPPPPPPPRRRR");
+  rows.push(sym(24));
+  rows.push(sym(22,"PPPPPPPPPPPMMPPPPPPPPP"));
+  rows.push(sym(22,"PPPPPPPPPPPMMPPPPPPPPP"));
+  rows.push(sym(22,"PPPPPPPPPPDDDDPPPPPPPP"));
+  [20,20,18,18,18,18,20,20,22,24].forEach(function(w){rows.push(sym(w));});
+  rows.push(sym(28));
+  rows.push(sym(30));
+  rows.push(sym(30,"DDDDDDDDDDDDDDDDDDDDDDDDDDDDDD"));
+  rows.push("DDD..DDDDD..DDDDDD..DDDDD..DDD");
+  return rows;
+}
+function stamp(rows,cx,cy,a){a.forEach(function(r,j){for(var i=0;i<r.length;i++)rows[cy+j][cx+i]=r[i];});}
+function bodyHTML(h){
+  var rows=bodyRows(h).map(function(r){return r.split("");});
+  stamp(rows,18,23,["WWWW","WLLW","WLLW","WWWW"]);
+  stamp(rows,5,18,["BBB"]);stamp(rows,22,18,["BBB"]);
+  stamp(rows,20,28,["WWW","WLW","WWW"]);
+  stamp(rows,17,31,["WWW","WLW","WWW"]);
+  for(var y=24;y<29;y++){rows[y][7]="L";rows[y][8]="L";}
+  var s="";
+  rows.forEach(function(r,y){for(var x=0;x<30;x++){var ch=r[x];if(ch!==".")s+=rect(BX+x,y+1,COL[ch]);}});
+  return s;
+}
+var octo=document.getElementById("octo");
+octo.innerHTML='<svg viewBox="0 0 '+W+' '+H+'" xmlns="http://www.w3.org/2000/svg" shape-rendering="crispEdges"><g id="bg"></g><g id="dyn"></g></svg>';
+var bg=document.getElementById("bg"),dyn=document.getElementById("dyn");
+var CY=[-4,-3,-2,-1,0,1,1,2,2,2,2,1,1,0,0,0,0,0,0,0,0];
+function draw(){
+  var sp=happy?0.7:0.35,ph=f*sp,s="";
+  if(shown!==happy){shown=happy;bg.innerHTML=bodyHTML(happy);}
+  var bob=Math.round(Math.sin(ph-0.3*30));
+  bg.setAttribute("transform","translate(0,"+bob+")");
+  /* tentáculos blancos y ondulados */
+  for(var l=0;l<6;l++){
+    for(var i=0;i<12;i++){
+      var dx=Math.round(Math.sin(ph*1.1+l*0.45+i*0.5)*(0.4+i/11));
+      var x=BX+4+l*4+dx,y=37+i+bob;
+      s+=rect(x,y,COL.W)+rect(x+1,y,i>=10?COL.G:COL.W);
+    }
+  }
+  /* brazos: la ola va de los dedos izquierdos a los dedos derechos */
+  for(var x2=0;x2<W;x2++){
+    var d=x2<W/2?x2:(W-1-x2);
+    if(d>20)continue;
+    var off=Math.round(3*Math.sin(ph-0.3*x2));
+    var y2=26+CY[d]+off;
+    s+=rect(x2,y2,COL.W)+rect(x2,y2+1,COL.W)+rect(x2,y2+2,COL.G);
+  }
+  dyn.innerHTML=s;
+  f++;
+}
+
+/* botones */
+var wrap=document.getElementById("items");
+ITEMS.forEach(function(it){
+  var b=document.createElement("button");b.className="pill";b.id="b-"+it.k;
+  b.innerHTML='<span class="ic"></span><span>'+it.n+'<small></small></span>';
+  b.onclick=function(){
+    var t=today(),cur=days[t]||{};cur[it.k]=!cur[it.k];days[t]=cur;save();render();
+  };
+  wrap.appendChild(b);
+});
+
+function render(){
+  var cur=days[today()]||{},n=0;
+  ITEMS.forEach(function(it){
+    var b=document.getElementById("b-"+it.k),done=!!cur[it.k];if(done)n++;
+    b.classList.toggle("done",done);
+    b.querySelector(".ic").innerHTML=done?HEART:"";
+    b.querySelector("small").textContent=done?"Listo hoy":"Pendiente";
+  });
+  happy=(n===ITEMS.length);
+  document.getElementById("omsg").textContent=happy?"¡Pulpiti está feliz, todo listo por hoy! 🐙💜":(n===0?"Hoy toca: elíptica, anticonceptivo y omega 3":"Faltan "+(ITEMS.length-n)+"… ¡Pulpiti te espera bailando!");
+  var h=document.getElementById("hist");h.textContent="";
+  var dn=["dom","lun","mar","mié","jue","vie","sáb"],head=document.createElement("tr");
+  head.appendChild(document.createElement("th"));
+  for(var i=6;i>=0;i--){var th=document.createElement("th");th.textContent=dn[shift(i).getDay()];head.appendChild(th);}
+  h.appendChild(head);
+  ITEMS.forEach(function(it){
+    var tr=document.createElement("tr"),nm=document.createElement("td");nm.className="n";nm.textContent=it.n;tr.appendChild(nm);
+    for(var i=6;i>=0;i--){var td=document.createElement("td"),sp=document.createElement("span");sp.className="dot"+((days[key(shift(i))]||{})[it.k]?" y":"");td.appendChild(sp);tr.appendChild(td);}
+    h.appendChild(tr);
+  });
+  function all(e){e=e||{};return ITEMS.every(function(it){return e[it.k];});}
+  var st=0,i=all(days[today()])?0:1;
+  for(;i<400;i++){if(all(days[key(shift(i))]))st++;else break;}
+  document.getElementById("streak").textContent=st>0?"🔥 Racha: "+st+(st===1?" día":" días")+" con todo":"Todavía sin racha. ¡Vamos hoy!";
+}
+
+document.getElementById("today").textContent=new Date().toLocaleDateString("es-CL",{weekday:"long",day:"numeric",month:"long"});
+render();draw();
+var still=window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches;
+if(!still)setInterval(draw,110);
+})();
+</script>
+</body>
+</html>
